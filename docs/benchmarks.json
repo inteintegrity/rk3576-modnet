@@ -1,0 +1,513 @@
+{
+  "measured_date": "2026-12-02",
+  "environment": {
+    "platform": "Linux-6.1.172-vendor-rk35xx-aarch64-with-glibc2.36",
+    "python": "3.11.17",
+    "packages": {
+      "rknn-toolkit2": "2.5.0",
+      "rknn-toolkit-lite2": "2.5.0",
+      "numpy": "1.26.4",
+      "opencv-python-headless": "4.11.0.86",
+      "onnx": "1.17.0",
+      "onnxruntime": "1.20.1",
+      "torch": "2.2.0",
+      "fastapi": "0.162.0",
+      "uvicorn": "0.54.0",
+      "imageio-ffmpeg": "0.6.0"
+    },
+    "runtime_sha256": "4b6cc575bedf8952b13db4b1190fa3b3d2ac213f00be774ff6ccd19d651970c0"
+  },
+  "api_profiles": [
+    {
+      "profile": "balanced",
+      "mode": "remove",
+      "id": "5afca6998b5b454789f1651a7ed5094b",
+      "metrics": {
+        "backend": "RKNN C API / RK3576 NPU",
+        "sdk": {
+          "runtime": "2.5.0 (74ea630ce8@2026-09-30T09:41:17)",
+          "driver": "0.9.8",
+          "input_dims": [
+            1,
+            384,
+            640,
+            3
+          ],
+          "input_format": 1,
+          "output_elements": 245760
+        },
+        "frames": 122,
+        "source_fps": 23.976023976023978,
+        "source_width": 1280,
+        "source_height": 720,
+        "model_shape": [
+          1,
+          3,
+          384,
+          640
+        ],
+        "profile": "balanced",
+        "composition": "OpenCV blendLinear / soft alpha",
+        "mode": "remove (white MP4 background)",
+        "npu_inference_seconds": 18.407524922964512,
+        "npu_fps": 6.627724287245025,
+        "npu_mean_ms": 150.88135182757796,
+        "npu_p95_ms": 151.3772687438177,
+        "end_to_end_seconds": 21.934471943008248,
+        "end_to_end_fps": 5.562021293103811,
+        "timing_note": "NPU FPS times blocking RKNN inputs_set/run/outputs_get/release calls including runtime overhead and output copy; E2E includes warmup, decode, composition, encode and mux, excludes upload and model loading."
+      },
+      "decoded_output_frames": 122,
+      "range_preview": true
+    },
+    {
+      "profile": "fast",
+      "mode": "replace",
+      "id": "6aa32d13faaf40a58a3c90edb4954825",
+      "metrics": {
+        "backend": "RKNN C API / RK3576 NPU",
+        "sdk": {
+          "runtime": "2.5.0 (74ea630ce8@2026-09-30T09:41:17)",
+          "driver": "0.9.8",
+          "input_dims": [
+            1,
+            256,
+            448,
+            3
+          ],
+          "input_format": 1,
+          "output_elements": 114688
+        },
+        "frames": 122,
+        "source_fps": 23.976023976023978,
+        "source_width": 1280,
+        "source_height": 720,
+        "model_shape": [
+          1,
+          3,
+          256,
+          448
+        ],
+        "profile": "fast",
+        "composition": "OpenCV blendLinear / soft alpha",
+        "mode": "replace",
+        "npu_inference_seconds": 8.451107931963634,
+        "npu_fps": 14.4359770319077,
+        "npu_mean_ms": 69.2713764915052,
+        "npu_p95_ms": 69.98284964865888,
+        "end_to_end_seconds": 11.971278747005272,
+        "end_to_end_fps": 10.19105833038258,
+        "timing_note": "NPU FPS times blocking RKNN inputs_set/run/outputs_get/release calls including runtime overhead and output copy; E2E includes warmup, decode, composition, encode and mux, excludes upload and model loading."
+      },
+      "decoded_output_frames": 122,
+      "range_preview": true
+    },
+    {
+      "profile": "quality",
+      "mode": "replace",
+      "id": "b2add1a6deba4f0db134001e1bf71258",
+      "metrics": {
+        "backend": "RKNN C API / RK3576 NPU",
+        "sdk": {
+          "runtime": "2.5.0 (74ea630ce8@2026-09-30T09:41:17)",
+          "driver": "0.9.8",
+          "input_dims": [
+            1,
+            512,
+            896,
+            3
+          ],
+          "input_format": 1,
+          "output_elements": 458752
+        },
+        "frames": 122,
+        "source_fps": 23.976023976023978,
+        "source_width": 1280,
+        "source_height": 720,
+        "model_shape": [
+          1,
+          3,
+          512,
+          896
+        ],
+        "profile": "quality",
+        "composition": "OpenCV blendLinear / soft alpha",
+        "mode": "replace",
+        "npu_inference_seconds": 34.58287553800619,
+        "npu_fps": 3.527757541906062,
+        "npu_mean_ms": 283.46619293447696,
+        "npu_p95_ms": 285.96970280632377,
+        "end_to_end_seconds": 38.71411341200292,
+        "end_to_end_fps": 3.1513055381548565,
+        "timing_note": "NPU FPS times blocking RKNN inputs_set/run/outputs_get/release calls including runtime overhead and output copy; E2E includes warmup, decode, composition, encode and mux, excludes upload and model loading."
+      },
+      "decoded_output_frames": 122,
+      "range_preview": true
+    }
+  ],
+  "profile_comparisons": {
+    "quality": {
+      "model_shape": [
+        1,
+        3,
+        512,
+        896
+      ],
+      "frames": [
+        {
+          "frame": 0,
+          "npu_fps": 3.5395214240855726,
+          "matching_onnx_mae": 0.00495516462251544,
+          "matching_onnx_edge_mae": 0.07556470483541489,
+          "quality_npu_mae": 0.0,
+          "quality_npu_edge_mae": 0.0
+        },
+        {
+          "frame": 60,
+          "npu_fps": 3.543888492488706,
+          "matching_onnx_mae": 0.007827446796000004,
+          "matching_onnx_edge_mae": 0.12304810434579849,
+          "quality_npu_mae": 0.0,
+          "quality_npu_edge_mae": 0.0
+        },
+        {
+          "frame": 120,
+          "npu_fps": 3.5433719649235047,
+          "matching_onnx_mae": 0.0067154220305383205,
+          "matching_onnx_edge_mae": 0.10928644239902496,
+          "quality_npu_mae": 0.0,
+          "quality_npu_edge_mae": 0.0
+        }
+      ],
+      "video": {
+        "backend": "RKNN C API / RK3576 NPU",
+        "sdk": {
+          "runtime": "2.5.0 (74ea630ce8@2026-09-30T09:41:17)",
+          "driver": "0.9.8",
+          "input_dims": [
+            1,
+            512,
+            896,
+            3
+          ],
+          "input_format": 1,
+          "output_elements": 458752
+        },
+        "frames": 122,
+        "source_fps": 23.976023976023978,
+        "source_width": 1280,
+        "source_height": 720,
+        "model_shape": [
+          1,
+          3,
+          512,
+          896
+        ],
+        "composition": "OpenCV blendLinear / soft alpha",
+        "mode": "replace",
+        "npu_inference_seconds": 34.5094958479458,
+        "npu_fps": 3.5352588324544336,
+        "npu_mean_ms": 282.8647200651295,
+        "npu_p95_ms": 284.38879210225423,
+        "end_to_end_seconds": 38.42934833301115,
+        "end_to_end_fps": 3.174657008045097,
+        "timing_note": "NPU FPS times blocking RKNN inputs_set/run/outputs_get/release calls including runtime overhead and output copy; E2E includes warmup, decode, composition, encode and mux, excludes upload and model loading."
+      }
+    },
+    "balanced": {
+      "model_shape": [
+        1,
+        3,
+        384,
+        640
+      ],
+      "frames": [
+        {
+          "frame": 0,
+          "npu_fps": 6.656582140192318,
+          "matching_onnx_mae": 0.005828854627907276,
+          "matching_onnx_edge_mae": 0.10823055356740952,
+          "quality_npu_mae": 0.0037734401412308216,
+          "quality_npu_edge_mae": 0.0811767578125
+        },
+        {
+          "frame": 60,
+          "npu_fps": 6.657849321732374,
+          "matching_onnx_mae": 0.007796073332428932,
+          "matching_onnx_edge_mae": 0.15355677902698517,
+          "quality_npu_mae": 0.006847087759524584,
+          "quality_npu_edge_mae": 0.12547063827514648
+        },
+        {
+          "frame": 120,
+          "npu_fps": 6.64657547784326,
+          "matching_onnx_mae": 0.006870809011161327,
+          "matching_onnx_edge_mae": 0.15175217390060425,
+          "quality_npu_mae": 0.0039003926794975996,
+          "quality_npu_edge_mae": 0.07254825532436371
+        }
+      ],
+      "video": {
+        "backend": "RKNN C API / RK3576 NPU",
+        "sdk": {
+          "runtime": "2.5.0 (74ea630ce8@2026-09-30T09:41:17)",
+          "driver": "0.9.8",
+          "input_dims": [
+            1,
+            384,
+            640,
+            3
+          ],
+          "input_format": 1,
+          "output_elements": 245760
+        },
+        "frames": 122,
+        "source_fps": 23.976023976023978,
+        "source_width": 1280,
+        "source_height": 720,
+        "model_shape": [
+          1,
+          3,
+          384,
+          640
+        ],
+        "composition": "OpenCV blendLinear / soft alpha",
+        "mode": "replace",
+        "npu_inference_seconds": 18.385617209991324,
+        "npu_fps": 6.635621671362839,
+        "npu_mean_ms": 150.70178040976495,
+        "npu_p95_ms": 151.25795105923316,
+        "end_to_end_seconds": 21.308963332994608,
+        "end_to_end_fps": 5.725290249624499,
+        "timing_note": "NPU FPS times blocking RKNN inputs_set/run/outputs_get/release calls including runtime overhead and output copy; E2E includes warmup, decode, composition, encode and mux, excludes upload and model loading."
+      }
+    },
+    "fast": {
+      "model_shape": [
+        1,
+        3,
+        256,
+        448
+      ],
+      "frames": [
+        {
+          "frame": 0,
+          "npu_fps": 14.629046813219915,
+          "matching_onnx_mae": 0.007299394812434912,
+          "matching_onnx_edge_mae": 0.24088940024375916,
+          "quality_npu_mae": 0.007170419208705425,
+          "quality_npu_edge_mae": 0.17091046273708344
+        },
+        {
+          "frame": 60,
+          "npu_fps": 14.608870899740138,
+          "matching_onnx_mae": 0.00976762268692255,
+          "matching_onnx_edge_mae": 0.15061527490615845,
+          "quality_npu_mae": 0.009987414814531803,
+          "quality_npu_edge_mae": 0.16425390541553497
+        },
+        {
+          "frame": 120,
+          "npu_fps": 14.629167770716885,
+          "matching_onnx_mae": 0.007828952744603157,
+          "matching_onnx_edge_mae": 0.14737729728221893,
+          "quality_npu_mae": 0.006306725554168224,
+          "quality_npu_edge_mae": 0.1167990192770958
+        }
+      ],
+      "video": {
+        "backend": "RKNN C API / RK3576 NPU",
+        "sdk": {
+          "runtime": "2.5.0 (74ea630ce8@2026-09-30T09:41:17)",
+          "driver": "0.9.8",
+          "input_dims": [
+            1,
+            256,
+            448,
+            3
+          ],
+          "input_format": 1,
+          "output_elements": 114688
+        },
+        "frames": 122,
+        "source_fps": 23.976023976023978,
+        "source_width": 1280,
+        "source_height": 720,
+        "model_shape": [
+          1,
+          3,
+          256,
+          448
+        ],
+        "composition": "OpenCV blendLinear / soft alpha",
+        "mode": "replace",
+        "npu_inference_seconds": 8.407837149177794,
+        "npu_fps": 14.510271528264607,
+        "npu_mean_ms": 68.91669794408028,
+        "npu_p95_ms": 69.51136856005178,
+        "end_to_end_seconds": 11.462772587008658,
+        "end_to_end_fps": 10.64314929690473,
+        "timing_note": "NPU FPS times blocking RKNN inputs_set/run/outputs_get/release calls including runtime overhead and output copy; E2E includes warmup, decode, composition, encode and mux, excludes upload and model loading."
+      }
+    }
+  },
+  "language_and_composition": {
+    "python": {
+      "mean_ms": 284.64921743191854,
+      "fps": 3.513095904573061,
+      "stages_ms": [
+        18.051907466724515,
+        264.51082516529516,
+        1.5096385342379413,
+        0.539907766021012,
+        0.036938499639897295
+      ]
+    },
+    "cpp": {
+      "iterations": 30,
+      "mean_ms": 283.574412,
+      "fps": 3.526411,
+      "stages_ms": [
+        17.957432,
+        263.826401,
+        1.419462,
+        0.368541,
+        0.001914
+      ]
+    },
+    "stage_names": [
+      "inputs_set",
+      "rknn_run",
+      "outputs_get",
+      "copy",
+      "release"
+    ],
+    "cpp_python_output_max_abs": 0.0,
+    "blend": {
+      "numpy_mean_ms": 35.56752485310426,
+      "opencv_mean_ms": 4.245375950995367,
+      "pixel_mae": 0.43923394097222224,
+      "pixel_max_abs": 1
+    },
+    "opencv_threads": 8
+  },
+  "original_quality_comparison": [
+    {
+      "frame": 0,
+      "mae": 0.00499838637188077,
+      "max_abs": 0.6458882093429565,
+      "edge_mae": 0.07793489843606949,
+      "mean_inference_seconds": 0.28301443599957565,
+      "npu_fps": 3.5333886643206402,
+      "alpha_min": 0.0018310546875,
+      "alpha_max": 0.998046875
+    },
+    {
+      "frame": 60,
+      "mae": 0.008046324364840984,
+      "max_abs": 0.6268919706344604,
+      "edge_mae": 0.12810005247592926,
+      "mean_inference_seconds": 0.28264036659966224,
+      "npu_fps": 3.5380650401448888,
+      "alpha_min": 0.0018310546875,
+      "alpha_max": 0.998046875
+    },
+    {
+      "frame": 120,
+      "mae": 0.006779079791158438,
+      "max_abs": 0.5888361930847168,
+      "edge_mae": 0.11304960399866104,
+      "mean_inference_seconds": 0.2826151993995154,
+      "npu_fps": 3.5383801088007396,
+      "alpha_min": 0.0018310546875,
+      "alpha_max": 0.998046875
+    }
+  ],
+  "compiler_targets": [
+    {
+      "op": "InputOperator",
+      "target": "CPU",
+      "count": 1
+    },
+    {
+      "op": "Conv",
+      "target": "NPU",
+      "count": 40
+    },
+    {
+      "op": "ConvClip",
+      "target": "NPU",
+      "count": 35
+    },
+    {
+      "op": "ConvAdd",
+      "target": "NPU",
+      "count": 34
+    },
+    {
+      "op": "ConvRelu",
+      "target": "NPU",
+      "count": 1
+    },
+    {
+      "op": "ConvSigmoid",
+      "target": "NPU",
+      "count": 2
+    },
+    {
+      "op": "Expand",
+      "target": "NPU",
+      "count": 1
+    },
+    {
+      "op": "Mul",
+      "target": "NPU",
+      "count": 1
+    },
+    {
+      "op": "Resize",
+      "target": "NPU",
+      "count": 9
+    },
+    {
+      "op": "Transpose",
+      "target": "NPU",
+      "count": 32
+    },
+    {
+      "op": "Reshape",
+      "target": "NPU",
+      "count": 32
+    },
+    {
+      "op": "exNorm",
+      "target": "NPU",
+      "count": 16
+    },
+    {
+      "op": "Concat",
+      "target": "NPU",
+      "count": 20
+    },
+    {
+      "op": "Relu",
+      "target": "NPU",
+      "count": 16
+    },
+    {
+      "op": "Split",
+      "target": "NPU",
+      "count": 3
+    },
+    {
+      "op": "BatchNormalization",
+      "target": "NPU",
+      "count": 2
+    },
+    {
+      "op": "OutputOperator",
+      "target": "CPU",
+      "count": 1
+    }
+  ]
+}

@@ -1,8 +1,0 @@
-{"runtime": "2.5.0 (74ea630ce8@2026-09-30T09:41:17)", "driver": "0.9.8", "input_dims": [1, 512, 896, 3], "input_format": 1, "output_elements": 458752}
-Fatal Python error: Segmentation fault
-
-Current thread 0x0000ffff9149e020 (most recent call first):
-  File "/workspace/rknn_backend.py", line 71 in infer_rgb
-  File "/workspace/tools/profile_npu.py", line 11 in <module>
-
-Extension modules: numpy.core._multiarray_umath, numpy.core._multiarray_tests, numpy.linalg._umath_linalg, numpy.fft._pocketfft_internal, numpy.random._common, numpy.random.bit_generator, numpy.random._bounded_integers, numpy.random._mt19937, numpy.random.mtrand, numpy.random._philox, numpy.random._pcg64, numpy.random._sfc64, numpy.random._generator (total: 13)

@@ -5,3 +5,10 @@ __pycache__/
 *.whl
 data/
 upstream/.git/
+/outputs/
+/dist/
+/cpp/benchmark
+/release-manifest.json
+*.onnx
+*.npy
+models/**/input_*.png

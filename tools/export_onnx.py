@@ -5,7 +5,6 @@ import json
 import inspect
 from pathlib import Path
 import sys
-import zipfile
 import cv2
 import numpy as np
 import onnx
@@ -35,8 +34,7 @@ def main():
     dest.mkdir(parents=True,exist_ok=True)
     ckpt = ROOT / 'models/modnet_photographic_portrait_matting.ckpt'
     if not ckpt.exists():
-        with zipfile.ZipFile(ROOT / 'upstream/modnet_weights.zip') as z:
-            ckpt.write_bytes(z.read(ckpt.name))
+        raise FileNotFoundError(f'Official checkpoint is required: {ckpt}. See README.md.')
     net = MODNet(backbone_pretrained=False)
     state = torch.load(ckpt, map_location='cpu', weights_only=True)
     net.load_state_dict({k.removeprefix('module.'): v for k, v in state.items()}, strict=True)

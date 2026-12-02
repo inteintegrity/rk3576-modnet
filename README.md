@@ -1,264 +1,133 @@
 # MODNet Background Removal on reComputer RK3576
 
-An English FastAPI video matting application using the **real RK3576 NPU**.
-The photographic MODNet checkpoint and original test video are reused from
+Video portrait matting on the **real RK3576 NPU**, with an English FastAPI WebUI.
+Reuse the official photographic checkpoint and original test video from
 [sommo-io/modnet](https://github.com/sommo-io/modnet), without training.
 
-## Run the deployed demo
+Upload an MP4, select white background removal or upload a replacement image,
+preview both videos, and download H.264/AAC MP4 plus measured timings. Every
+source frame is processed; playback FPS is preserved.
 
-Open **http://192.168.3.120:8094**. Upload an MP4 or use the original sample,
-select white background removal or image replacement, then click **Process
-video**. Both previews, measured FPS, a timing report and the MP4 download appear
-when processing finishes. The service runs in `rk3576-modnet-service`, with a
-Docker restart policy. The board project is `/home/seeed/rk3576-modnet`.
+## Run
 
-The WebUI now offers **Balanced (default, 640x384)**, **Fast (448x256)** and
-**Fine detail (original 896x512)**. Smaller model inputs trade fine hair detail
-for speed; output videos still contain every source frame at the original
-resolution and playback rate. The NPU context is switched between profiles only
-while holding the job lock, so only one model is active at a time.
+On the RK3576 with Docker and a compatible RKNPU driver:
 
 ```bash
-# On the board, from the project directory:
+git clone https://github.com/inteintegrity/rk3576-modnet.git
+cd rk3576-modnet
 bash run_board.sh
+```
+
+Open `http://<board-ip>:8094`. Set `MODNET_PORT=8095` on first creation to change
+ports. The original board demo is at `http://192.168.3.120:8094` on its LAN.
+
+```bash
 docker logs --tail 30 rk3576-modnet-service
 docker stop rk3576-modnet-service
 docker start rk3576-modnet-service
 ```
 
-For a fresh board with the same NPU driver and Docker installed, copy the whole
-project (including `models/`, `upstream/assets/`) and run `bash run_board.sh`.
-It builds the pinned Dockerfile if the service container does not exist. The
-Dockerfile's default command launches one Uvicorn worker. It mounts the source
-at `/workspace` and maps `/dev/dri`, with default Docker isolation. No privileged
-container, device-tree mount or host Python changes are required by the final
-backend. To use a different port on first creation, set `MODNET_PORT=8095`.
+One worker owns one NPU context, switching models between jobs. The container
+maps `/dev/dri` with default Docker isolation. No privileged mode or device-tree
+mount is required. Uploads and outputs stay local. This is a LAN demo without
+authentication or automatic file retention.
 
-The currently deployed image `rk3576-modnet:env` was assembled interactively from
-the pinned Seeed base and the documented dependencies; the Dockerfile describes
-the clean build path. A fresh Dockerfile build has not been independently rerun.
+Tested: Armbian 26.11.3 / Ubuntu 26.04 aarch64, kernel
+`6.1.172-vendor-rk35xx`, Debian 12 / Python 3.11 container, RKNN Toolkit2 and
+Runtime 2.5.0, driver 0.9.8. Host Python 3.14 is unchanged. The pinned Seeed base
+is specified in `Dockerfile`; its entrypoint is overridden. The deployed image
+was assembled from that base and the documented dependencies. A fresh
+Dockerfile build has not been independently rerun.
 
-## Optimization measured on 2026-12-02
+## Speed and detail
 
-Same original 122-frame MP4, 1280x720, 23.976 FPS, real RK3576 FP16 inference.
-These figures include the optimized soft-alpha composition step:
+Real HTTP upload/process/download measurements from 2026-12-02:
 
-| Profile | Model input | NPU inference FPS | End-to-end FPS | Video processing time |
-|---|---|---:|---:|---:|
-| Fine detail | 896x512 | 3.54 | 3.17 | 38.43 s |
-| Balanced | 640x384 | 6.64 | 5.73 | 21.31 s |
-| Fast | 448x256 | 14.51 | 10.64 | 11.46 s |
+| Profile | NPU input | NPU FPS | End-to-end FPS |
+|---|---|---:|---:|
+| Fine detail | 896x512 | 3.53 | 3.15 |
+| **Balanced (default)** | 640x384 | **6.63** | **5.56** |
+| Fast | 448x256 | 14.44 | 10.19 |
 
-These are sequential CLI measurements of background replacement, including
-decode, warm-up, composition, H.264 encode and audio mux. API measurements and
-model-switching checks are in `outputs/optimization/api_profiles_validation.json`.
-The live HTTP tests measured 5.56 FPS for Balanced white removal, 10.19 FPS
-for Fast replacement, and 3.15 FPS for Fine detail replacement. Each uploaded,
-downloaded and fully decoded output contained all 122 frames, and ranged video
-preview requests returned HTTP 206. All three profiles were switched in one
-server process; invalid profiles and concurrent jobs were rejected as expected.
-Fast is approximately 3.7x the original 2.88 FPS end-to-end baseline, but still
-below the sample's real-time playback speed. No frames are skipped, masks are
-not reused between frames, and there is no CPU or simulated inference fallback.
+Every downloaded output was decoded and verified to contain all 122 original
+frames at 1280x720 and 23.976 FPS. Fast is about 3.5x the original 2.88 FPS
+end-to-end pipeline, at the cost of fine hair detail. It is below real time for
+this source. Profile switching, busy HTTP 409, invalid profiles and ranged
+video previews were also checked.
 
-The same high-resolution model and RGB input were tested with 30 measured calls
-after three warm-up calls in each language:
+![Original, Fine detail, Balanced and Fast](docs/hair-comparison.jpg)
 
-| Caller | Mean inference call | FPS |
-|---|---:|---:|
-| Python calling RKNN C API through ctypes | 284.65 ms | 3.513 |
-| Native C++ calling the same RKNN C API | 283.57 ms | 3.526 |
+Left to right: original / Fine detail / Balanced / Fast, at source pixel scale.
+Measured evidence is consolidated in [docs/benchmarks.json](docs/benchmarks.json).
 
-Outputs were identical (maximum absolute difference 0). The approximately 0.4%
-difference is not evidence of a material C++ speedup in this experiment. About
-264 ms is already spent inside `rknn_run`, plus about 18 ms in `inputs_set`.
-Changing the Python caller does not reduce the model's NPU workload. The C++
-benchmark remains in `cpp/benchmark.cpp`; production retains the simpler
-existing C API backend.
+The same high-resolution model took 284.65 ms through Python ctypes and
+283.57 ms in native C++, with identical output. The approximately 0.4% change
+was not a material speedup; most time is already inside RKNN. OpenCV soft-alpha
+composition reduced a measured 720p blend from 35.57 ms to 4.25 ms, with 8-bit
+pixel differences at most 1. Production retains the C API backend.
 
-The measured 720p blend cost fell from 35.57 ms with temporary NumPy RGB float
-arrays to 4.25 ms with `cv2.blendLinear`. Both use the same soft alpha; tested
-8-bit pixel differences were at most 1 due to rounding/weight normalization.
-Even Fine detail improves from the original 2.88 FPS to 3.17 FPS end to end
-without changing model resolution.
+## Final files
 
-The smaller models are exported from the same unchanged official photographic
-weights, without training or INT8 quantization. Matching-ONNX whole-image alpha
-MAE over sample frames 0, 60, 120 was approximately 0.0058–0.0078 for Balanced
-and 0.0073–0.0098 for Fast. Fractional-alpha pixels have larger errors, and
-resolution changes also change the underlying MODNet prediction. These metrics
-are conversion comparisons, not accuracy against labeled truth. Hair comparison
-images in `outputs/optimization/hair-comparison-*.jpg` show, left to right,
-original / Fine detail / Balanced / Fast. Inspect Fast's coarser silhouette and
-fine-hair loss before using it for a particular scene. All three full videos
-and per-frame comparisons are retained in `outputs/optimization/`.
+```text
+server.py, web/          FastAPI jobs and English interface
+modnet_engine.py         Video processing and H.264/AAC encoding
+rknn_backend.py          Checked binding to the actual RKNN C API
+models/                 Three final RKNN models and provenance JSON
+                        One official checkpoint for re-export
+upstream/src/           Original MODNet architecture
+upstream/assets/        Original MP4 and background example
+cpp/benchmark.cpp       Optional C++ benchmark source
+tools/                  Conversion, verification and packaging scripts
+docs/                   One benchmark report and one comparison image
+```
 
-Reproduce the additional model exports on the PyTorch development machine:
+Generated ONNX, tensors, logs, binaries and output videos are excluded from
+Git and release packaging. The official checkpoint is a source input to
+conversion and is intentionally retained. See [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Re-export and convert
+
+The included RKNN files run directly. To reproduce conversion, use a compatible
+PyTorch / ONNX environment, or `/opt/convert/bin/python` in the container:
 
 ```bash
+python tools/export_onnx.py --height 512 --width 896
 python tools/export_onnx.py --height 384 --width 640 --output-dir models/balanced
 python tools/export_onnx.py --height 256 --width 448 --output-dir models/fast
 ```
 
-Compile on Linux in the existing Toolkit2 environment, then benchmark on an
-idle board (pause WebUI processing during CLI benchmarks):
+Each export strictly loads the official checkpoint, exports opset 11 and checks
+sample frames 0, 60 and 120 against PyTorch. It generates ONNX, reference tensors,
+sample inputs and export provenance locally; generated artifacts stay ignored.
+Compile using Linux RKNN Toolkit2 2.5.0 (installed by the supplied Dockerfile):
 
 ```bash
+python tools/convert_rknn.py
 python tools/convert_rknn.py --onnx balanced/modnet.onnx --output balanced/modnet_rk3576_fp16.rknn
 python tools/convert_rknn.py --onnx fast/modnet.onnx --output fast/modnet_rk3576_fp16.rknn
-python tools/benchmark_profiles.py
-# Build with board g++, using the container's compatible dynamic C++ library:
-g++ -O3 -std=c++17 -Ivendor cpp/benchmark.cpp -ldl -o cpp/benchmark
-# Run in the board container:
-python tools/benchmark_optimization.py
-python tools/test_api.py --profiles balanced fast quality --single-mode-per-profile
+# After generating reference tensors with the exports above:
+python tools/validate_npu.py
+python tools/validate_npu.py --model fast/modnet_rk3576_fp16.rknn --reference-dir models/fast
 ```
 
-The first static-libstdc++ benchmark binary required GLIBC 2.38 and could not run
-inside Debian 12. A dynamically linked binary worked with the container's
-existing C++ library; no compiler installation or library replacement was needed
-in the final container. Native benchmarking uses normal RKNN flags, not the
-unstable vendor per-operation profiler described below.
+The converter selects RK3576, embeds `(RGB - 127.5) / 127.5`, disables INT8
+quantization and records hashes. Runtime input is **uint8 RGB NHWC**; do not
+normalize twice. The backend checks tensor shapes and API return codes, then
+copies output before releasing SDK buffers. There is no CPU or simulated
+inference fallback.
 
-## Original measured results (2026-12-01)
-
-The final FastAPI integration test uploaded the original MP4 and background
-through HTTP, processed every frame, downloaded each output and decoded it again.
-
-| Mode | Frames | NPU inference FPS | End-to-end FPS | Processing time |
-|---|---:|---:|---:|---:|
-| Remove, white | 122 | 3.54 | 2.85 | 42.75 s |
-| Replace, original background image | 122 | 3.54 | 2.88 | 42.36 s |
-
-Both downloaded H.264 videos contain 122 frames at 1280x720 and retain the
-23.976 FPS playback rate. These processing speeds are **below real time**.
-Reports: `outputs/api_validation.json`; videos: `outputs/api-remove.mp4` and
-`outputs/api-replace.mp4`. Invalid input, missing background, busy HTTP 409,
-download MIME type and HTTP 206 video range requests were also checked.
-
-PyTorch-to-ONNX maximum error over three sample frames was 0.0000135. Actual
-FP16 NPU-to-ONNX whole-image alpha MAE was 0.0050 / 0.0080 / 0.0068 on frames
-0 / 60 / 120. Fractional-alpha pixels (`0.05 < reference alpha < 0.95`) had MAE
-0.0779 / 0.1281 / 0.1130, with isolated maximum errors around 0.65. This is a
-functional reproduction with visible edge drift, **not pixel-equivalent** to
-PyTorch. The optional strict edge threshold of 0.08 fails on two frames.
-`outputs/validation.jpg` shows original / actual NPU alpha / replacement.
-
-`outputs/compiled_targets.json` records the compiler assignments: all compute
-operators, including the 16 `exNorm` and 9 `Resize` operators, target NPU. Only
-the graph's InputOperator and OutputOperator target CPU. CPU video decoding,
-resizing, composition and encoding are included in end-to-end timing.
-
-## Model and preprocessing
-
-The untouched upstream model runs with `inference=True`, returning only the
-fusion alpha matte; the two training-only prediction heads are pruned. Export
-uses fixed NCHW `[1,3,512,896]`, ONNX opset 11. Input is RGB, normalized by
-`(x - 127.5) / 127.5`. RKNN embeds that normalization and therefore accepts
-**uint8 RGB NHWC**. Do not normalize it a second time.
-
-The original Fine detail width follows the sample's landscape aspect ratio and the upstream
-512 reference-size / multiple-of-32 convention. Frames are resized to this fixed
-shape for the selected profile. Other aspect ratios are supported but stretched during model inference;
-for best quality export a separate shape appropriate to those videos. Output
-composition returns to the source dimensions and source FPS, without dropping
-frames. Odd output dimensions are padded by at most one pixel for H.264.
-
-FP16 is used without INT8 quantization to retain fractional alpha at hair edges.
-Matting uses soft alpha, bilinear upsampling and `foreground * alpha + background
-* (1-alpha)`, without thresholding or morphological erosion. The output is a
-composite, not an estimated clean foreground color: spill/halos and difficult
-hair/background mixtures can remain. No temporal smoothing or retraining is used.
-MP4/H.264 does not carry alpha here: **Remove background** produces white, as in
-the upstream video implementation. **Replace background** composites your image.
-
-## Tested system and compatibility
-
-The board was freshly flashed with Armbian 26.11.3 / Ubuntu 26.04 aarch64,
-kernel `6.1.172-vendor-rk35xx`, 8 GB RAM. Its host Python 3.14 is outside the
-official RKNN wheel versions. All project dependencies therefore run in an
-isolated Debian 12 / Python 3.11 container; host Python is unchanged.
-
-The base is Seeed's preinstalled container:
-`ghcr.io/seeed-projects/recomputer-rk-llm/llm/deepseek-r1-distill-qwen-1.5b@sha256:731f76ea929ff7b370345965aec0d83a95d8296a4bf60c806570d7232d668bd8`.
-The application overrides its entrypoint, avoiding the LLM server and its
-frequency-setting script. RKNN Toolkit2 and Runtime are **2.5.0**, driver **0.9.8**.
-See `outputs/environment.json` and `outputs/validation-final.log` for evidence.
-`rknn_backend.py` calls the official C API directly through ctypes, checks all
-return codes and tensor shapes, copies float outputs before releasing SDK
-buffers, and records the SDK-reported runtime and driver versions.
-
-Compatibility fixes:
-
-* GUI OpenCV required an absent `libGL.so.1`; use headless OpenCV 4.11.0.86.
-* Lite2's container detection required `/proc/device-tree/compatible`, whose
-  target `/sys/firmware` is masked by this Docker configuration. Instead of
-  weakening container isolation, the final backend uses the official C API
-  and `/dev/dri` directly. It still executes the actual RKNN model on the NPU.
-* Pin NumPy 1.26.4 and ONNX Runtime 1.20.1 for the Toolkit2 dependencies.
-* The graph contains 16 `InstanceNormalization` nodes and 9 bilinear `Resize`
-  nodes. Toolkit2 2.5.0 compiled these successfully for RK3576. No operator or
-  pretrained-weight replacement was needed. Compiler fusions and tiling are
-  retained in `outputs/conversion.log`.
-* An equivalent centered-variance decomposition (ONNX maximum change below
-  0.000001) was re-fused by the compiler and did not improve NPU accuracy.
-  `tools/rewrite_norm.py` preserves that experiment.
-* Placing all 16 normalization nodes on CPU using their transformed `#1` names
-  compiled, but did not improve accuracy and reduced throughput to about 0.55
-  FPS. That candidate was rejected. `--cpu-norm` reproduces it; its log is kept.
-  The exact remaining source of FP16 drift is unresolved.
-* Vendor `RKNN_FLAG_COLLECT_PERF_MASK` caused a native crash in `rknn_run` on
-  this combination. Production does not enable it. The failed profiler log is
-  preserved; FPS uses ordinary synchronous calls. Compiler target assignments
-  are recorded separately rather than claiming a successful runtime profiler.
-
-## Reproduce export and validation
-
-If obtaining source separately, clone upstream into `upstream/` and check out
-commit `88ba12e729312c61cd786ff78beb35b2fc32b889`.
-
-```bash
-git clone https://github.com/sommo-io/modnet upstream
-git -C upstream checkout 88ba12e729312c61cd786ff78beb35b2fc32b889
-# On a PyTorch/ONNX development machine (tested export: Windows Python 3.12,
-# PyTorch 2.13.0 CPU; install matching torch/torchvision for your machine):
-pip install torch torchvision onnx onnxruntime opencv-python-headless
-python tools/export_onnx.py --height 512 --width 896
-```
-
-The exporter extracts `modnet_photographic_portrait_matting.ckpt` from upstream's
-`modnet_weights.zip`, removes only the DataParallel key prefix, strictly loads
-all parameters, exports and checks ONNX, then compares frames 0, 60, 120 of the
-original `assets/sample_video/sample.mp4` against PyTorch. SHA256 provenance and
-numerical errors are saved in `models/export.json`. Normal InstanceNorm uses
-per-image statistics even in evaluation mode; the export warning about its
-training flag does not mean model training occurred.
-
-On Linux aarch64 / CPython 3.11, install the official
+For standalone conversion, use `requirements-convert.txt` and the official
 [Toolkit2 wheel](https://github.com/airockchip/rknn-toolkit2/tree/master/rknn-toolkit2/packages/arm64)
-with the pinned conversion dependencies, then replace GUI OpenCV:
+for your Python and architecture. If GUI OpenCV needs missing libGL, replace it:
 
 ```bash
-python -m venv --system-site-packages /opt/convert
-/opt/convert/bin/pip install -r requirements-convert.txt
-/opt/convert/bin/pip install rknn_toolkit2-2.5.0-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl
-/opt/convert/bin/pip uninstall -y opencv-python
-/opt/convert/bin/pip install --force-reinstall --no-deps opencv-python-headless==4.11.0.86
-mkdir -p outputs
-/opt/convert/bin/python tools/convert_rknn.py > outputs/conversion.log 2>&1
-/opt/convert/bin/python tools/validate_npu.py > outputs/validation-final.log 2>&1
-# Optional, expected to fail on the measured FP16 edge differences:
-/opt/convert/bin/python tools/validate_npu.py --strict-edges
+pip uninstall -y opencv-python
+pip install --force-reinstall --no-deps opencv-python-headless==4.11.0.86
 ```
 
-The converter explicitly selects `rk3576`, embeds normalization, disables
-quantization, checks every API return code and records the model hashes.
-Validation compares real C API outputs to the saved ONNX alpha tensors, including
-MAE on fractional-alpha pixels, and creates `outputs/validation.jpg` (original,
-alpha, replacement). These comparisons measure conversion fidelity, not accuracy
-against labeled ground truth. Inspect hair edges visually as well.
+## CLI and verification
 
-## Video command line
+Use `/opt/convert/bin/python` inside the deployed container:
 
 ```bash
 python modnet_engine.py upstream/assets/sample_video/sample.mp4 outputs/removed.mp4
@@ -266,52 +135,53 @@ python modnet_engine.py upstream/assets/sample_video/sample.mp4 outputs/replaced
   --background upstream/assets/background/background.jpg
 python modnet_engine.py upstream/assets/sample_video/sample.mp4 outputs/fast.mp4 \
   --model models/fast/modnet_rk3576_fp16.rknn
-# Inside the deployed container, use /opt/convert/bin/python for these commands.
-# Do not run CLI inference concurrently with a WebUI job when benchmarking.
+python tools/test_api.py --profiles balanced fast quality --single-mode-per-profile
 ```
 
-The CLI defaults to the original Fine detail model; the WebUI defaults to Balanced.
+CLI defaults to Fine detail; WebUI and `POST /api/jobs` default to Balanced.
+The API accepts `profile=balanced|fast|quality`. Avoid concurrent CLI and WebUI
+inference while benchmarking.
 
-An adjacent JSON report records measured timings. NPU FPS is
-`processed frames / sum(blocking RKNN inputs_set/run/outputs_get/release times)`
-including runtime overhead and the output copy, excluding two warm-up calls. It is not a
-device-only hardware counter. E2E FPS includes warm-up, decode, preprocessing,
-NPU calls, blending, H.264 encoding and audio mux; it excludes model loading and
-upload. Video playback FPS is preserved separately and does not indicate that
-inference is real time. FFmpeg preserves optional source audio by encoding AAC.
+NPU FPS times blocking `inputs_set/run/outputs_get/release` and output copy,
+excluding warm-up. End-to-end FPS includes warm-up, decoding, resizing, blending,
+encoding and audio mux. Upload and model loading/switching are excluded.
+Playback FPS is independent of processing throughput.
 
-## Application details
+For optional benchmark reproduction, generate ONNX files first:
 
-`server.py` serializes jobs on one NPU context, swapping it when the profile
-changes. Run **one worker**. `POST /api/jobs` accepts `profile=balanced|fast|quality`
-and defaults to Balanced. Model loading/switching remains outside FPS timing.
-Jobs use generated IDs, saved progress and per-job media files under `data/`.
-An interrupted job is reported as interrupted after restart. Processing failures
-are shown in English rather than returning an invented result. Files are kept
-until manually removed; there is no automatic retention policy. This is a LAN
-demo without authentication. Limits: MP4 256 MB, image 32 MB, 3840x2160 maximum
-video resolution. Background images are stretched to the source video size.
-Original-preview playback depends on the browser supporting the uploaded MP4's
-codec; results are H.264/AAC for browser playback. The original sample was checked
-via HTTP range requests; automated browser screenshot capture timed out.
+```bash
+python tools/benchmark_profiles.py
+# Compile on the board, then execute inside the compatible container:
+g++ -O3 -std=c++17 -Ivendor cpp/benchmark.cpp -ldl -o cpp/benchmark
+python tools/benchmark_optimization.py
+```
 
-Run `python tools/test_api.py --url http://127.0.0.1:8093` inside the service
-container for the full real-NPU integration test. It intentionally runs two
-complete Balanced jobs and saves downloaded outputs under `outputs/optimization`.
-Use `--profiles balanced fast quality --single-mode-per-profile` to also check
-switching through every profile. `tools/environment.py` records the
-actual runtime library hash and installed versions. Core source files:
+`tools/environment.py` records versions locally. `tools/build_release.py`
+packages only Git-tracked final files and adds a SHA256 manifest. Verification
+outputs remain under ignored paths.
 
-* `modnet_engine.py`: streaming decode, soft alpha composition, H.264/AAC encode.
-* `rknn_backend.py`: official C API binding; ABI reference in `vendor/rknn_api.h`.
-* `server.py`, `web/index.html`: FastAPI jobs and responsive English interface.
-* `tools/export_onnx.py`, `tools/convert_rknn.py`: conversion and provenance.
-* `tools/validate_npu.py`: real-frame numerical and visual comparison.
+## Quality and compatibility limits
 
-## Sources and limits
+Soft alpha is upsampled and composited directly, without hard thresholding,
+erosion, mask reuse or frame skipping. H.264 MP4 here has no transparency:
+removal produces white; replacement composites the selected image. Fixed model
+input and background image resizing can distort other aspect ratios. Output
+keeps source dimensions, padding odd H.264 dimensions by at most one pixel.
+Optional audio is encoded AAC.
 
-See [THIRD_PARTY.md](THIRD_PARTY.md). Official model:
-[ZHKKKe/MODNet](https://github.com/ZHKKKe/MODNet). Official toolchain:
-[Rockchip RKNN Toolkit2](https://github.com/airockchip/rknn-toolkit2).
-The demonstration video is short (122 frames, 1280x720, approximately 5.09 s).
-It does not establish accuracy on arbitrary people, scenes or motion.
+Original-model whole-image alpha MAE against ONNX was about 0.005-0.008.
+Fractional-alpha pixels had larger errors, reaching about 0.128 MAE in the
+original comparison; optional `--strict-edges` threshold 0.08 can fail. Fast
+further changes fine edges. These comparisons measure conversion fidelity,
+not accuracy against labeled truth. Halos, spill and difficult hair mixtures
+remain. There is no retraining or temporal smoothing.
+
+All 16 normalization and 9 resize operators compiled for NPU. An equivalent
+normalization rewrite was re-fused; CPU normalization did not improve fidelity
+and slowed inference to about 0.55 FPS. Neither experiment is in the final
+pipeline. Remaining FP16 drift is unresolved. The vendor per-operation profiler
+crashed with this runtime combination and is disabled in production.
+
+Limits: MP4 256 MB, image 32 MB, video 3840x2160 / 240 FPS. Original preview
+support depends on the uploaded codec; output is H.264/AAC. The short sample
+does not establish general portrait quality.

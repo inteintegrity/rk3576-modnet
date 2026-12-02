@@ -13,11 +13,15 @@ from rknn_backend import RKNNRuntime,Input,Output
 
 out=ROOT/'outputs/optimization'
 out.mkdir(parents=True,exist_ok=True)
-rgb=cv2.cvtColor(cv2.imread(str(ROOT/'models/input_60.png')),cv2.COLOR_BGR2RGB)
-rgb.tofile(out/'input.rgb')
 model=ROOT/'models/modnet_rk3576_fp16.rknn'
 r=RKNNRuntime(model)
 try:
+    cap=cv2.VideoCapture(str(ROOT/'upstream/assets/sample_video/sample.mp4'))
+    cap.set(cv2.CAP_PROP_POS_FRAMES,60)
+    ok,frame=cap.read();cap.release()
+    if not ok:raise RuntimeError('Cannot decode sample frame 60')
+    rgb=cv2.cvtColor(cv2.resize(frame,(r.width,r.height),interpolation=cv2.INTER_AREA),cv2.COLOR_BGR2RGB)
+    rgb.tofile(out/'input.rgb')
     for _ in range(3):r.infer_rgb(rgb)
     samples=[];stages=[]
     for _ in range(30):

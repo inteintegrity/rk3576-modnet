@@ -12,14 +12,19 @@ root = Path(__file__).resolve().parents[1]
 import argparse
 p=argparse.ArgumentParser()
 p.add_argument('--model',default='modnet_rk3576_fp16.rknn')
+p.add_argument('--reference-dir',type=Path,default=root/'models')
 p.add_argument('--strict-edges',action='store_true',help='Fail if fractional-alpha MAE exceeds 0.08')
 a=p.parse_args()
+for index in (0,60,120):
+    for name in (f'input_{index}.png',f'reference_{index}.npy'):
+        if not (a.reference_dir/name).exists():
+            p.error(f'Missing {a.reference_dir/name}. Run tools/export_onnx.py for this model shape first.')
 r = RKNNRuntime(root/'models'/a.model)
 try:
     records=[]
     tiles=[]
     for index in (0,60,120):
-        bgr=cv2.imread(str(root/f'models/input_{index}.png'))
+        bgr=cv2.imread(str(a.reference_dir/f'input_{index}.png'))
         x=cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB)
         for _ in range(2): r.infer_rgb(x)
         times=[]
@@ -29,7 +34,7 @@ try:
             times.append(time.perf_counter()-start)
         if outputs is None: raise RuntimeError('RKNN inference failed')
         y=outputs.reshape(bgr.shape[:2]).astype(np.float32)
-        ref=np.load(root/f'models/reference_{index}.npy').squeeze()
+        ref=np.load(a.reference_dir/f'reference_{index}.npy').squeeze()
         error=np.abs(y-ref)
         edge=(ref>0.05)&(ref<0.95)
         record={'frame':index,'mae':float(error.mean()),'max_abs':float(error.max()),

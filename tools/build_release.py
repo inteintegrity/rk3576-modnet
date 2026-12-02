@@ -1,29 +1,24 @@
-"""Create a self-contained source/model/demo ZIP with SHA256 manifest."""
+"""Package Git-tracked final files only, with a SHA256 manifest."""
 import hashlib
 import json
 from pathlib import Path
 import zipfile
 import argparse
+import subprocess
 root=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
-p.add_argument('--output',type=Path,default=root.parent/'rk3576-modnet-release.zip')
+p.add_argument('--output',type=Path,default=root/'dist/rk3576-modnet-release.zip')
 a=p.parse_args()
-files=[]
-for p in sorted(root.rglob('*')):
-    if not p.is_file(): continue
-    rel=p.relative_to(root)
-    if any(x in {'.git','__pycache__','.venv','data'} for x in rel.parts): continue
-    if p.name.endswith(('.tar.gz','.whl','.pyc')): continue
-    if rel.as_posix() in {'release-manifest.json','models/modnet_stable.onnx'}: continue
-    files.append(p)
+names=subprocess.check_output(['git','ls-files','-z'],cwd=root).decode('utf-8').split('\0')
+files=[root/name for name in names if name and name!='release-manifest.json' and (root/name).is_file()]
+if not files:raise RuntimeError('No tracked project files. Build from a Git checkout.')
 manifest={'files':[{'path':p.relative_to(root).as_posix(),'bytes':p.stat().st_size,
                     'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in files]}
-path=root/'release-manifest.json'
-path.write_text(json.dumps(manifest,indent=2),encoding='utf-8')
 dest=a.output.resolve()
 dest.parent.mkdir(parents=True,exist_ok=True)
 with zipfile.ZipFile(dest,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as z:
-    for p in files+[path]: z.write(p,arcname='rk3576-modnet/'+p.relative_to(root).as_posix())
+    for path in files:z.write(path,arcname='rk3576-modnet/'+path.relative_to(root).as_posix())
+    z.writestr('rk3576-modnet/release-manifest.json',json.dumps(manifest,indent=2))
 with zipfile.ZipFile(dest) as z:
     assert z.testzip() is None
 print(json.dumps({'archive':str(dest),'bytes':dest.stat().st_size,'files':len(files)+1,
