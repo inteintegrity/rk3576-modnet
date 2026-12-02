@@ -1,0 +1,34 @@
+{"runtime": "2.5.0 (74ea630ce8@2026-09-30T09:41:17)", "driver": "0.9.8", "input_dims": [1, 512, 896, 3], "input_format": 1, "output_elements": 458752}
+[
+  {
+    "frame": 0,
+    "mae": 0.00499838637188077,
+    "max_abs": 0.6458882093429565,
+    "edge_mae": 0.07793489843606949,
+    "mean_inference_seconds": 0.28301443599957565,
+    "npu_fps": 3.5333886643206402,
+    "alpha_min": 0.0018310546875,
+    "alpha_max": 0.998046875
+  },
+  {
+    "frame": 60,
+    "mae": 0.008046324364840984,
+    "max_abs": 0.6268919706344604,
+    "edge_mae": 0.12810005247592926,
+    "mean_inference_seconds": 0.28264036659966224,
+    "npu_fps": 3.5380650401448888,
+    "alpha_min": 0.0018310546875,
+    "alpha_max": 0.998046875
+  },
+  {
+    "frame": 120,
+    "mae": 0.006779079791158438,
+    "max_abs": 0.5888361930847168,
+    "edge_mae": 0.11304960399866104,
+    "mean_inference_seconds": 0.2826151993995154,
+    "npu_fps": 3.5383801088007396,
+    "alpha_min": 0.0018310546875,
+    "alpha_max": 0.998046875
+  }
+]
+WARNING: fractional-alpha MAE exceeds 0.08. See README accuracy limitations.

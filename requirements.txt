@@ -1,0 +1,8 @@
+# The pinned base image provides /usr/lib/librknnrt.so 2.5.0; Lite2 is not required.
+numpy==1.26.4
+opencv-python-headless==4.11.0.86
+imageio-ffmpeg==0.6.0
+fastapi==0.162.0
+uvicorn==0.54.0
+python-multipart==0.0.32
+requests==2.34.2

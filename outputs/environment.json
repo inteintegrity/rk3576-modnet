@@ -1,0 +1,17 @@
+{
+  "platform": "Linux-6.1.172-vendor-rk35xx-aarch64-with-glibc2.36",
+  "python": "3.11.17",
+  "packages": {
+    "rknn-toolkit2": "2.5.0",
+    "rknn-toolkit-lite2": "2.5.0",
+    "numpy": "1.26.4",
+    "opencv-python-headless": "4.11.0.86",
+    "onnx": "1.17.0",
+    "onnxruntime": "1.20.1",
+    "torch": "2.2.0",
+    "fastapi": "0.162.0",
+    "uvicorn": "0.54.0",
+    "imageio-ffmpeg": "0.6.0"
+  },
+  "runtime_sha256": "4b6cc575bedf8952b13db4b1190fa3b3d2ac213f00be774ff6ccd19d651970c0"
+}

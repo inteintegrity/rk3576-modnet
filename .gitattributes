@@ -1,0 +1,7 @@
+* -text
+*.rknn binary
+*.onnx binary
+*.ckpt binary
+*.npy binary
+*.mp4 binary
+*.zip binary

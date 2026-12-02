@@ -1,0 +1,35 @@
+{
+  "input_shape": [
+    1,
+    3,
+    384,
+    640
+  ],
+  "output_shape": [
+    1,
+    1,
+    384,
+    640
+  ],
+  "normalization": "RGB (value - 127.5) / 127.5",
+  "opset": 11,
+  "weights_sha256": "7c22235f0925deba15d4d63e53afcb654c47055bbcd98f56e393ab2584007ed8",
+  "onnx_sha256": "110e8cec555eb4cca4f582e4d6b10fc6f934fdcc94cf89ffd52eb26f98faea29",
+  "validation": [
+    {
+      "frame": 0,
+      "mae": 3.368078083099135e-08,
+      "max_abs": 2.294778823852539e-06
+    },
+    {
+      "frame": 60,
+      "mae": 7.206222107924987e-08,
+      "max_abs": 6.079673767089844e-06
+    },
+    {
+      "frame": 120,
+      "mae": 4.284006394073003e-08,
+      "max_abs": 3.039836883544922e-06
+    }
+  ]
+}

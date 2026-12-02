@@ -1,0 +1,24 @@
+build:
+  gpu: true
+  python_version: "3.8"
+  python_packages:
+    - "numpy==1.22.2"
+    - "Pillow==9.0.1"
+    - "opencv-python==4.5.5.62"
+    - "torch==1.10.1"
+    - "torchvision==0.11.2"
+    - "gdown==4.5.3"
+    - "python-magic==0.4.27"
+  system_packages:
+    - unzip
+    - "libgl1-mesa-glx"
+    - "libglib2.0-0"
+    - "ffmpeg"
+    - "libmagic-dev"
+    - "libmagic1"
+  run:
+    # download model
+    - gdown 1lXY7rhfJ_MLfFeaib-QKuw9AV37bgJYu
+    - unzip modnet_weights.zip
+
+predict: "predict.py:Predictor"

@@ -1,0 +1,9 @@
+{
+  "target": "rk3576",
+  "quantization": false,
+  "toolkit2": "2.5.0",
+  "seconds": 50.92988571099704,
+  "cpu_norm": false,
+  "fast/modnet.onnx_sha256": "8936e21771a7d93c15599ab252356509ec4aa2f5e9aac900447fe83d4ba57cef",
+  "fast/modnet_rk3576_fp16.rknn_sha256": "c09eeb2cd66f6426346d6ecdf000a3fb23718416cfceeee45facc532ceb8e6c8"
+}
